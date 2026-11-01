@@ -18,8 +18,15 @@
  * Re-run that script after adding a clip. The file name must start with the
  * exercise's permanent KB id (the same id the seeded exercise row uses).
  *
+ * The same script writes one list-row still per bundled exercise to
+ * `assets/exercises/demos/thumbs/<kb-id>.jpg` and registers it in THUMBS. The
+ * exercise lists show that still instead of the muscle icon, so a demo is
+ * visible at a glance; published (runtime) clips have no still and keep the
+ * icon plus a play badge.
+ *
  * Clip contract (enforced by `scripts/test-exercise-demo.mjs`):
  *   720 × 720, 24 fps, 3 s loop, H.264 High, yuv420p, no audio, ≤ 500 KB.
+ * Thumb contract: 144 × 144 JPEG, ≤ 20 KB.
  */
 
 /** Every bundled clip must match this contract. */
@@ -28,6 +35,12 @@ export const DEMO_SPEC = {
   fps: 24,
   seconds: 3,
   maxBytes: 500_000,
+} as const;
+
+/** Every bundled list-row still must match this contract. */
+export const DEMO_THUMB_SPEC = {
+  size: 144,
+  maxBytes: 20_000,
 } as const;
 
 // === BEGIN GENERATED REGISTRY ===
@@ -53,6 +66,12 @@ const BUNDLED_FILES: readonly string[] = [
   'dumbbell-bench-press.mp4',
   'dumbbell-bench-press__2.mp4',
 ];
+const THUMBS: Record<string, number> = {
+  'barbell-deadlift': require('../../assets/exercises/demos/thumbs/barbell-deadlift.jpg'),
+  'barbell-squat': require('../../assets/exercises/demos/thumbs/barbell-squat.jpg'),
+  'bench-press-powerlifting': require('../../assets/exercises/demos/thumbs/bench-press-powerlifting.jpg'),
+  'dumbbell-bench-press': require('../../assets/exercises/demos/thumbs/dumbbell-bench-press.jpg'),
+};
 // === END GENERATED REGISTRY ===
 
 /**
@@ -80,9 +99,23 @@ export function hasExerciseDemo(exerciseId?: string | null): boolean {
   return exerciseDemoCount(exerciseId) > 0;
 }
 
+/**
+ * The list-row still for a bundled clip (144² JPEG), or null when the exercise
+ * has no bundled clip. Published clips have no still — see ExercisePickRow.
+ */
+export function resolveExerciseThumb(exerciseId?: string | null): number | null {
+  if (!exerciseId) return null;
+  return THUMBS[exerciseId] ?? null;
+}
+
 /** The KB ids that currently have a bundled clip — used by the registry test. */
 export function bundledDemoIds(): string[] {
   return Object.keys(REGISTRY).sort();
+}
+
+/** The KB ids that have a list-row still — must match bundledDemoIds(). */
+export function bundledThumbIds(): string[] {
+  return Object.keys(THUMBS).sort();
 }
 
 /** The exact bundled file names, so the runtime catalogue can exclude them. */

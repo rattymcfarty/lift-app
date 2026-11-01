@@ -26,6 +26,7 @@ export type ActionIconName =
   | 'close'
   | 'chevron-right'
   | 'expand'
+  | 'play'
   | 'arrow-up'
   | 'arrow-down'
   | 'grip'
@@ -145,6 +146,8 @@ export function ActionIcon({ name, color, size = 22 }: { name: ActionIconName; c
           <Polyline points="19.5 15 19.5 19.5 15 19.5" {...c} />
           <Polyline points="9 19.5 4.5 19.5 4.5 15" {...c} />
         </>
+      ) : name === 'play' ? (
+        <Path d="M9 6.5 L18 12 L9 17.5 Z" {...c} fill={color} />
       ) : name === 'arrow-up' ? (
         <>
           <Line x1={12} y1={19} x2={12} y2={5} {...c} />

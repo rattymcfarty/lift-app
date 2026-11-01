@@ -1,18 +1,28 @@
 /**
- * One exercise in a picker / library list: muscle icon tile, name, the
- * muscles it trains, an info button, and a trailing state indicator.
+ * One exercise in a picker / library list: demo thumbnail, name, the muscles
+ * it trains, an info button, and a trailing state indicator.
+ *
+ * The 44 pt tile shows the bundled demo's still when the exercise has one, so
+ * you can see at a glance which movements have a clip. Exercises without a
+ * bundled still keep the primary-muscle icon; a published (runtime) clip has no
+ * still without downloading the MP4, so it gets a small play badge instead.
  *
  * Selection (multi-select pickers) is deliberately loud: the row gets a purple
  * accent bar and tint, the name goes bold, and the trailing "+" becomes a
  * filled purple check — so a glance down the list shows exactly what's chosen.
  */
 import type { JSX, ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { decodeStringArray, type Exercise } from '../../db/schema';
 import { displayName, muscleLabel } from '../../kb/taxonomy';
+import { resolveExerciseThumb } from '../../kb/exerciseDemo';
+import { usePublishedDemoUrls } from '../../kb/VideoCatalogProvider';
 import { useTheme } from '../../theme';
-import { TaxonomyIcon } from '../icons';
+import { ActionIcon, IconTile, TaxonomyIcon } from '../icons';
+
+/** Matches the tile every list row used before thumbnails. */
+const TILE_SIZE = 44;
 
 export interface ExercisePickRowProps {
   exercise: Exercise;
@@ -44,6 +54,12 @@ export function ExercisePickRow({
   const primary = decodeStringArray(exercise.primaryMuscles);
   const muscles = primary.slice(0, 3).map((m) => muscleLabel(m)).join(', ');
   const iconId = primary[0] ?? 'Other';
+  const demoId = exercise.kbId ?? exercise.id;
+  const thumb = resolveExerciseThumb(demoId);
+  // Published clips have no still (that would mean downloading the MP4), so
+  // they are marked with a play badge on the muscle tile.
+  const hasPublishedDemo = usePublishedDemoUrls(displayName(exercise), demoId).length > 0;
+  const demoLabel = thumb || hasPublishedDemo ? ', has demo video' : '';
 
   return (
     <Pressable
@@ -52,7 +68,7 @@ export function ExercisePickRow({
       disabled={busy}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${displayName(exercise)}${selected ? ', selected' : ''}`}
+      accessibilityLabel={`${displayName(exercise)}${demoLabel}${selected ? ', selected' : ''}`}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -68,7 +84,42 @@ export function ExercisePickRow({
         opacity: pressed || busy ? 0.75 : 1,
       })}
     >
-      <TaxonomyIcon kind="muscle" id={iconId} size={44} />
+      {thumb ? (
+        <IconTile size={TILE_SIZE}>
+          <Image
+            testID={`exercise-thumb-${exercise.id}`}
+            source={thumb}
+            style={{ width: TILE_SIZE, height: TILE_SIZE }}
+            resizeMode="cover"
+            accessible
+            accessibilityLabel={`${displayName(exercise)}, has demo video`}
+          />
+        </IconTile>
+      ) : (
+        <View style={{ width: TILE_SIZE, height: TILE_SIZE }}>
+          <TaxonomyIcon kind="muscle" id={iconId} size={TILE_SIZE} />
+          {hasPublishedDemo ? (
+            <View
+              testID={`exercise-video-badge-${exercise.id}`}
+              accessible
+              accessibilityLabel="Has demo video"
+              style={{
+                position: 'absolute',
+                right: 0,
+                bottom: 0,
+                width: 18,
+                height: 18,
+                borderRadius: 9,
+                backgroundColor: c.accent,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ActionIcon name="play" color={c.accentText} size={9} />
+            </View>
+          ) : null}
+        </View>
+      )}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text
           style={{

@@ -15,7 +15,7 @@
  * Usage: node scripts/test-exercise-demo.mjs   (npm run test:exercise-demo)
  */
 import { build } from 'esbuild';
-import { mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -24,6 +24,7 @@ import assert from 'node:assert/strict';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const demosDir = join(root, 'assets', 'exercises', 'demos');
+const thumbsDir = join(demosDir, 'thumbs');
 const out = join(mkdtempSync(join(tmpdir(), 'exercise-demo-')), 'exerciseDemo.mjs');
 
 await build({
@@ -33,9 +34,35 @@ await build({
   platform: 'node',
   outfile: out,
   logLevel: 'error',
-  loader: { '.mp4': 'dataurl' },
+  loader: { '.mp4': 'dataurl', '.jpg': 'dataurl' },
 });
 const demo = await import(pathToFileURL(out).href);
+
+/** Width/height from a JPEG's start-of-frame marker (no dependency needed). */
+function jpegSize(buf) {
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xff) return null;
+    const marker = buf[i + 1];
+    // Standalone markers carry no length.
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+      i += 2;
+      continue;
+    }
+    const length = buf.readUInt16BE(i + 2);
+    const isFrame =
+      (marker >= 0xc0 && marker <= 0xc3) ||
+      (marker >= 0xc5 && marker <= 0xc7) ||
+      (marker >= 0xc9 && marker <= 0xcb) ||
+      (marker >= 0xcd && marker <= 0xcf);
+    if (isFrame) {
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + length;
+  }
+  return null;
+}
 
 let n = 0;
 const ok = (c, m) => {
@@ -60,6 +87,7 @@ const baseId = (f) => f.replace(/\.mp4$/, '').replace(/__\d+$/, '');
 const ids = [...new Set(files.map(baseId))].sort();
 eq(demo.bundledDemoIds(), ids, 'the generated registry matches the bundled MP4s on disk');
 eq(demo.bundledDemoFileNames(), files, 'the bundled file list matches the KB-id files');
+eq(demo.bundledThumbIds(), ids, 'every bundled demo has a list-row still (THUMBS keys == REGISTRY keys)');
 ok(files.includes('dumbbell-bench-press__2.mp4'), 'the second dumbbell version is bundled');
 ok(!files.some((f) => f.includes(' - ')), 'bundled clip files are named by KB id, not display name');
 for (const f of published) {
@@ -126,6 +154,23 @@ for (const f of files) {
   );
 }
 
+/* ---- 2b. the list-row stills ---- */
+eq(demo.DEMO_THUMB_SPEC, { size: 144, maxBytes: 20_000 }, 'the thumbnail contract is the authored one');
+for (const id of ids) {
+  const file = join(thumbsDir, `${id}.jpg`);
+  ok(existsSync(file), `${id}.jpg exists (run node scripts/gen-exercise-demo-registry.mjs)`);
+  const bytes = statSync(file).size;
+  ok(bytes > 0, `${id}.jpg is not empty`);
+  ok(bytes <= demo.DEMO_THUMB_SPEC.maxBytes, `${id}.jpg is ${bytes} bytes, under the ${demo.DEMO_THUMB_SPEC.maxBytes} cap`);
+  const size = jpegSize(readFileSync(file));
+  ok(size, `${id}.jpg is a JPEG`);
+  eq(size.width, demo.DEMO_THUMB_SPEC.size, `${id}.jpg is ${demo.DEMO_THUMB_SPEC.size} px wide`);
+  eq(size.height, demo.DEMO_THUMB_SPEC.size, `${id}.jpg is ${demo.DEMO_THUMB_SPEC.size} px tall`);
+  ok(demo.resolveExerciseThumb(id), `"${id}" resolves to a list-row still`);
+}
+eq(demo.resolveExerciseThumb('exercise-without-a-clip'), null, 'an exercise without a clip has no still');
+eq(demo.resolveExerciseThumb(null), null, 'a missing id has no still');
+
 /* ---- 3. the guide + component wiring ---- */
 const guide = readFileSync(join(root, 'app', 'exercises', '[id].tsx'), 'utf8');
 ok(/<ExerciseDemo/.test(guide), 'the exercise guide mounts ExerciseDemo');
@@ -159,6 +204,14 @@ ok(/DemoSource/.test(component), 'published URLs and bundled assets share one so
 ok(/published\.length > 0 \? published : bundled/.test(component), 'published demos replace bundled, which remain the offline fallback');
 ok(/useVideoCatalog/.test(readFileSync(join(root, 'src', 'kb', 'VideoCatalogProvider.tsx'), 'utf8')), 'the video catalogue provider exists');
 ok(/VideoCatalogProvider/.test(readFileSync(join(root, 'app', '_layout.tsx'), 'utf8')), 'the app mounts the video catalogue provider');
+
+const row = readFileSync(join(root, 'src', 'components', 'workout', 'ExercisePickRow.tsx'), 'utf8');
+ok(/resolveExerciseThumb/.test(row), 'the list row shows the bundled still');
+ok(/usePublishedDemoUrls/.test(row), 'the list row knows about published clips');
+ok(/exercise-thumb-\$\{exercise\.id\}/.test(row), 'the thumbnail has a stable test id');
+ok(/exercise-video-badge-\$\{exercise\.id\}/.test(row), 'the published-clip badge has a stable test id');
+ok(/has demo video/.test(row), 'the thumbnail/badge mention the demo for screen readers');
+ok(/name="play"/.test(row), 'a published clip without a still gets a play badge');
 
 const flow = readFileSync(join(root, '.maestro', 'exercise-demo.yaml'), 'utf8');
 ok(/id: "exercise-demo"/.test(flow), 'the Maestro flow checks the clip tile');
