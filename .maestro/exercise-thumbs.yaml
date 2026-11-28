@@ -1,0 +1,23 @@
+# Exercise lists show a still from the demo clip instead of the muscle icon for
+# exercises that have a bundled demo, so you can tell at a glance which ones
+# have a video. Exercises without a clip keep the muscle icon.
+# Run: maestro test .maestro/exercise-thumbs.yaml   (fresh state)
+appId: app.lift.mobile
+---
+- launchApp:
+    clearState: true
+- runFlow: _skip-onboarding.yaml
+- tapOn:
+    id: "tab-exercises"
+- assertVisible: "Browse Exercises"
+- tapOn:
+    id: "browse-exercises-search"
+- inputText: "Barbell"
+- hideKeyboard
+- assertVisible:
+    id: "exercise-thumb-barbell-deadlift"
+- assertVisible:
+    id: "exercise-thumb-barbell-squat"
+- takeScreenshot: exercise-thumbs
+- assertNotVisible:
+    id: "exercise-thumb-bent-over-barbell-row"
