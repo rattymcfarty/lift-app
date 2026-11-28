@@ -2,6 +2,11 @@
 
 ## Unreleased (addendum)
 
+- **Secrets scan works on macOS.** `scripts/secrets-scan.sh` relied on `shopt -s lastpipe`, which
+  macOS's bash 3.2 lacks: the option failed, every finding recorded inside a `| while read` loop was
+  lost, and the scan reported "clean" whatever was staged. It now exits with an error on bash < 4.2
+  (install bash 5 with Homebrew). Checked with a planted fake token: caught on bash 5, refused on 3.2.
+
 - **Overhead Press demo (pattern anchor 4 of 10).** Fifth bundled movement clip, `overhead-press.mp4`
   (3 s, 720², 24 fps, 237 KB): the standing dumbbell press from the KB entry, with the v2 dumbbells
   (21 cm hex heads, 13 cm grip), a per-side gravity sag and inward turn, and the right hand trailing

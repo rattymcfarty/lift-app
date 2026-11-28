@@ -10,7 +10,8 @@
 set -uo pipefail
 # Run the last stage of a pipeline in the current shell, so findings recorded
 # by `report` inside `| while read` loops are not lost to a subshell.
-shopt -s lastpipe
+# bash 3.2 (macOS /bin/bash) has no lastpipe and would silently drop every finding.
+shopt -s lastpipe 2>/dev/null || { echo "secrets-scan: needs bash 4.2+ (macOS: brew install bash)" >&2; exit 1; }
 cd "$(git rev-parse --show-toplevel)"
 MODE="${1:---staged}"
 
