@@ -2,6 +2,22 @@
 
 ## Unreleased (addendum)
 
+- **Exercise list thumbnails.** An exercise that has a demo video now shows a
+  still from its video in the list tile — Exercises tab and both add-exercise
+  pickers — instead of the generic muscle icon, so you can tell at a glance
+  which movements have a demo. Bundled clips get a generated 144×144 JPEG
+  thumbnail (frame at t=1.5 s of demo 1, ~10 KB, registered in the new THUMBS
+  block via `resolveExerciseThumb()`); published clips show the muscle icon
+  with a small play badge since no image is available without downloading the
+  MP4. Exercises without a video keep the muscle icon exactly as before. The
+  tile stays rounded at 44 pt, its `accessibilityLabel` mentions "has demo
+  video", and it carries `testID` `exercise-thumb-<id>` (the play badge gets
+  `exercise-video-badge-<id>`). `scripts/gen-exercise-demo-registry.mjs` now
+  also writes `assets/exercises/demos/thumbs/<kb-id>.jpg` and fails with a
+  clear message if ffmpeg is missing; `test:exercise-demo` pins that every
+  bundled id has a 144×144 JPEG under 20 KB and that THUMBS keys match REGISTRY
+  keys.
+
 - **Animation plan follows the KB.** `docs/product/ANIMATION_PLAN.md` now states that the exercise's `lift-kb` entry
   decides what a clip shows (implement, muscles, cues), adds the KB equipment to every Tier 0 row, and moves
   `overhead-press` (a dumbbell/kettlebell press in the KB) out of the rack + barbell batch into the dumbbell batch.

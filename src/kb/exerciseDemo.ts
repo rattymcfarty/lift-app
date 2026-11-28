@@ -55,6 +55,10 @@ const BUNDLED_FILES: readonly string[] = [
 ];
 // === END GENERATED REGISTRY ===
 
+// === BEGIN GENERATED THUMBS ===
+const THUMBS: Record<string, number> = {};
+// === END GENERATED THUMBS ===
+
 /**
  * Every bundled clip for an exercise, oldest version first. Empty when the
  * exercise has none yet. Pass the exercise's `kbId` (seeded rows use the KB id
@@ -78,6 +82,17 @@ export function exerciseDemoCount(exerciseId?: string | null): number {
 /** True when at least one real clip is bundled for this exercise. */
 export function hasExerciseDemo(exerciseId?: string | null): boolean {
   return exerciseDemoCount(exerciseId) > 0;
+}
+
+/** The bundled demo still (144×144 JPEG) for an exercise, or null when it has none yet. */
+export function resolveExerciseThumb(exerciseId?: string | null): number | null {
+  if (!exerciseId) return null;
+  return THUMBS[exerciseId] ?? null;
+}
+
+/** The KB ids that currently have a bundled demo still — mirrors bundledDemoIds() for the THUMBS registry. */
+export function bundledThumbIds(): string[] {
+  return Object.keys(THUMBS).sort();
 }
 
 /** The KB ids that currently have a bundled clip — used by the registry test. */

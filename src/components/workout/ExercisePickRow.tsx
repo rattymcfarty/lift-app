@@ -7,10 +7,13 @@
  * filled purple check — so a glance down the list shows exactly what's chosen.
  */
 import type { JSX, ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
+import Svg, { Polygon } from 'react-native-svg';
 import { router } from 'expo-router';
 import { decodeStringArray, type Exercise } from '../../db/schema';
 import { displayName, muscleLabel } from '../../kb/taxonomy';
+import { resolveExerciseThumb } from '../../kb/exerciseDemo';
+import { usePublishedDemoUrls } from '../../kb/VideoCatalogProvider';
 import { useTheme } from '../../theme';
 import { TaxonomyIcon } from '../icons';
 
@@ -45,6 +48,12 @@ export function ExercisePickRow({
   const muscles = primary.slice(0, 3).map((m) => muscleLabel(m)).join(', ');
   const iconId = primary[0] ?? 'Other';
 
+  const thumb = resolveExerciseThumb(exercise.kbId);
+  const published = usePublishedDemoUrls(displayName(exercise), exercise.kbId);
+  const hasBundledThumb = thumb !== null;
+  const hasPublished = published.length > 0;
+  const hasVideo = hasBundledThumb || hasPublished;
+
   return (
     <Pressable
       testID={testID}
@@ -68,7 +77,42 @@ export function ExercisePickRow({
         opacity: pressed || busy ? 0.75 : 1,
       })}
     >
-      <TaxonomyIcon kind="muscle" id={iconId} size={44} />
+      {hasVideo ? (
+        <View
+          testID={`exercise-thumb-${exercise.id}`}
+          accessibilityLabel={`${displayName(exercise)} has demo video`}
+          accessible
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: Math.max(6, Math.round(44 * 0.22)),
+            backgroundColor: c.surfaceMuted,
+            borderWidth: 1,
+            borderColor: c.border,
+            overflow: 'hidden',
+          }}
+        >
+          {thumb !== null ? (
+            <Image source={thumb} style={{ width: 44, height: 44 }} resizeMode="cover" />
+          ) : (
+            <View style={{ position: 'relative', width: 44, height: 44 }}>
+              <TaxonomyIcon kind="muscle" id={iconId} size={44} />
+              {hasPublished && (
+                <View
+                  testID={`exercise-video-badge-${exercise.id}`}
+                  style={{ position: 'absolute', bottom: 4, right: 4 }}
+                >
+                  <Svg width={12} height={12} viewBox="0 0 12 12">
+                    <Polygon points="3,3 10,6 3,9" fill={c.highlight} />
+                  </Svg>
+                </View>
+              )}
+            </View>
+          )}
+        </View>
+      ) : (
+        <TaxonomyIcon kind="muscle" id={iconId} size={44} />
+      )}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text
           style={{

@@ -15,7 +15,7 @@
  * Usage: node scripts/test-exercise-demo.mjs   (npm run test:exercise-demo)
  */
 import { build } from 'esbuild';
-import { mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -33,7 +33,7 @@ await build({
   platform: 'node',
   outfile: out,
   logLevel: 'error',
-  loader: { '.mp4': 'dataurl' },
+  loader: { '.mp4': 'dataurl', '.jpg': 'dataurl' },
 });
 const demo = await import(pathToFileURL(out).href);
 
@@ -80,6 +80,37 @@ eq(demo.resolveExerciseDemo(null), null, 'a missing id resolves to null');
 ok(!demo.hasExerciseDemo('exercise-without-a-clip'), 'hasExerciseDemo is false for a missing clip');
 ok(demo.hasExerciseDemo('bench-press-powerlifting'), 'hasExerciseDemo is true for the bench press');
 ok(demo.hasExerciseDemo('dumbbell-bench-press'), 'hasExerciseDemo is true for the dumbbell bench press');
+
+/* ---- 1b. the thumbs (generated stills) ---- */
+const thumbDir = join(demosDir, 'thumbs');
+function jpegDimensions(buf) {
+  let i = 2;
+  while (i < buf.length - 8) {
+    if (buf[i] !== 0xff) { i += 1; continue; }
+    const marker = buf[i + 1];
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      return { width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
+    }
+    if (marker === 0xd8 || marker === 0xd9) { i += 2; continue; }
+    if (marker >= 0xd0 && marker <= 0xd7) { i += 2; continue; }
+    i += 2 + (buf.readUInt16BE(i + 2) || 1);
+  }
+  return null;
+}
+for (const id of demo.bundledDemoIds()) {
+  const thumb = join(thumbDir, `${id}.jpg`);
+  ok(existsSync(thumb), `${id} has a generated thumb`);
+  const buf = readFileSync(thumb);
+  ok(buf.length > 0 && buf.length < 20_000, `${id} thumb is ${buf.length} bytes, under 20 KB`);
+  ok(buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff, `${id} thumb is a JPEG`);
+  const dims = jpegDimensions(buf);
+  ok(dims, `${id} thumb has a parseable SOF marker`);
+  if (dims) {
+    eq(dims.width, 144, `${id} thumb is 144 px wide`);
+    eq(dims.height, 144, `${id} thumb is 144 px tall`);
+  }
+}
+eq(demo.bundledThumbIds(), demo.bundledDemoIds(), 'THUMBS keys == REGISTRY keys');
 
 const bundle = JSON.parse(readFileSync(join(root, 'assets/kb/snapshot/bundle.json'), 'utf8'));
 const kbIds = new Set(bundle.exercises.map((e) => e.id));

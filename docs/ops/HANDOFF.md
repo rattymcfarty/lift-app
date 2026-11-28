@@ -828,6 +828,29 @@ Standing rule: **the agent does not enroll in, pay for, or submit anything to a 
 
 ## 6. Session log (newest first)
 
+### 2026-11-01 — Exercise list thumbnails (opencode)
+
+- **ExercisePickRow** (`src/components/workout/ExercisePickRow.tsx`): an exercise with a demo video now
+  shows a still from its video instead of the generic muscle icon in the Exercises tab and both
+  add-exercise pickers. Bundled clips render a generated 144×144 JPEG thumbnail (rounded 44 pt tile,
+  `accessibilityLabel` mentions "has demo video", `testID` `exercise-thumb-<id>`); published-only
+  clips render the muscle icon with a small play badge drawn in react-native-svg
+  (`testID` `exercise-video-badge-<id>`); exercises with no video keep the muscle icon unchanged.
+  Uses `resolveExerciseThumb()` + `usePublishedDemoUrls()`; no new network call, no new dependency
+  (React Native `Image`).
+- **`scripts/gen-exercise-demo-registry.mjs`:** now also writes `assets/exercises/demos/thumbs/<kb-id>.jpg`
+  (ffmpeg: frame at t=1.5 s of demo 1, scaled 144×144, JPEG q~4) and a generated `THUMBS` registry
+  block (`require()`s, same generated-block style as REGISTRY) plus `resolveExerciseThumb()` and
+  `bundledThumbIds()` in `src/kb/exerciseDemo.ts`. Fails with a clear message if ffmpeg is missing,
+  before writing anything.
+- **`scripts/test-exercise-demo.mjs`:** extended to assert every bundled id has a thumb file, each
+  thumb is 144×144 JPEG under 20 KB, and `bundledThumbIds() == bundledDemoIds()` (THUMBS keys ==
+  REGISTRY keys). Added `.jpg: 'dataurl'` to the esbuild loader.
+- **Docs:** `CHANGELOG.md` Unreleased addendum (top); "See the movement demonstrated" row in
+  `docs/product/FEATURE_MATRIX.md`.
+- Not committed in this session (shell blocked); `npm run verify` and the generator need to be run
+  when the shell is available.
+
 ### 2026-11-01 — Published video catalogue (opencode)
 
 - **Owner workflow change:** the video agent generates all clips and syncs them to the local demo
