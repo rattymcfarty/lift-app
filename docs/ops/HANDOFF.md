@@ -848,7 +848,8 @@ Standing rule: **the agent does not enroll in, pay for, or submit anything to a 
   replaces `~/lift/`; read `~/lift` in older docs as that root. Signing passwords are in
   `~/.gradle/gradle.properties` (store file → `<root>/secrets/lift-upload.jks`). The pre-commit secrets
   scan needs bash 4.2+: macOS `/bin/bash` is 3.2, so `brew install bash` (the scan now refuses to run on 3.2
-  instead of silently passing). Expo Go: `npx expo start --lan --port 8081`, and the Expo CLI must be signed
+  instead of silently passing). Expo Go: `scripts/expo-dev.sh` (launchd agent, serves LAN + Tailscale at once; never set
+  `REACT_NATIVE_PACKAGER_HOSTNAME`), and the Expo CLI must be signed
   in (`npx expo login`) as the same account as Expo Go on the iPhone, or the phone is refused.
 - The Linux rig ("AI-Rig1") is decommissioned. Its scratch folders, render workspace and old KB clones
   were deleted; its OpenCode sessions/config and credentials backup are archived outside the repos.

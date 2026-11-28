@@ -2,6 +2,11 @@
 
 ## Unreleased (addendum)
 
+- **Expo dev server on macOS, LAN + Tailscale.** `scripts/expo-dev.sh` replaces the Linux systemd
+  unit with a launchd agent (`install`/`status`/`restart`/`logs`/…). It never pins
+  `REACT_NATIVE_PACKAGER_HOSTNAME`, so one server answers each phone with the address it came in on,
+  and `status` checks both addresses end to end (reachable + bundle URL points back at that address).
+
 - **Secrets scan works on macOS.** `scripts/secrets-scan.sh` relied on `shopt -s lastpipe`, which
   macOS's bash 3.2 lacks: the option failed, every finding recorded inside a `| while read` loop was
   lost, and the scan reported "clean" whatever was staged. It now exits with an error on bash < 4.2

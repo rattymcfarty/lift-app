@@ -160,7 +160,7 @@ npm run test:backup && npm run test:backup:roundtrip   # export/import format
 npm run build:android       # signed AAB + APK (needs keystore; ~5 min)
 scripts/e2e.sh [--build] [flow ...]     # Maestro on the emulator, PASS/FAIL summary
 scripts/delegate.sh run <slug> "<task>" # hand a task to the OpenCode helper (sandboxed)
-npx expo start --lan --port 8081        # Expo Go on iPhone (skill: lift-expo-iphone)
+scripts/expo-dev.sh status|restart     # Expo Go over LAN + Tailscale (skill: lift-expo-iphone)
 scripts/backup-local.sh <dir> [--with-secrets]
 scripts/verify-recovery.sh  # fresh clone → install → full test suite
 ```
