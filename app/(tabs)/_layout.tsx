@@ -30,6 +30,10 @@ export default function TabsLayout(): JSX.Element {
       // layout so it is on EVERY screen, not just these three (owner decision
       // 2026-10-26).
       tabBar={() => null}
+      // Back from another tab returns to the anchor (Train). Non-stack
+      // navigators only honour the anchor with 'initialRoute'; the default
+      // 'firstRoute' makes expo-router warn, even though Train is first today.
+      backBehavior="initialRoute"
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: c.background },

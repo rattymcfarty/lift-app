@@ -2,6 +2,10 @@
 
 ## Unreleased (addendum)
 
+- **Tab back behaviour made explicit.** The tab navigator sets `backBehavior="initialRoute"` so
+  back from another tab returns to the Train anchor. expo-router warned that the anchor is only
+  honoured with `initialRoute`; behaviour is unchanged because Train is already the first tab.
+
 - **Expo dev server on macOS, LAN + Tailscale.** `scripts/expo-dev.sh` replaces the Linux systemd
   unit with a launchd agent (`install`/`status`/`restart`/`logs`/…). It never pins
   `REACT_NATIVE_PACKAGER_HOSTNAME`, so one server answers each phone with the address it came in on,
